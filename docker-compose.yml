@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:17.6
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_DB: synapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm dev:setup first}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse -d synapse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  synapse:
+    image: matrixdotorg/synapse:v1.167.1
+    command: ["run", "-c", "/data/homeserver.yaml", "-c", "/opt/openlivemessenger/social.yaml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
+      PYTHONPATH: /opt/openlivemessenger/social
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:8008:8008"
+    volumes:
+      - ./infrastructure/synapse/data:/data
+      - ./infrastructure/synapse/social.yaml:/opt/openlivemessenger/social.yaml:ro
+      - ./infrastructure/synapse/social:/opt/openlivemessenger/social:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8008/_matrix/client/versions', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

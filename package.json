@@ -1,0 +1,17 @@
+{
+  "name": "modern-messenger",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "dev": "pnpm --filter @modern-messenger/desktop dev",
+    "build": "pnpm --filter @modern-messenger/desktop build",
+    "build:desktop": "pnpm build",
+    "typecheck": "pnpm --filter @modern-messenger/desktop typecheck",
+    "test": "pnpm --filter @modern-messenger/desktop test",
+    "test:integration": "pnpm --filter @modern-messenger/desktop test:integration",
+    "dev:setup": "bash scripts/dev-setup.sh",
+    "dev:users": "bash scripts/dev-users.sh",
+    "dev:reset": "bash scripts/dev-reset.sh"
+  }
+}

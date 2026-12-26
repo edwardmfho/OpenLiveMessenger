@@ -1,0 +1,5 @@
+# ADR 0004: Fail-closed storage and explicit key recovery
+
+Status **approved for Phase 1 credential storage** (2026-12-26). Linux restart and basic-text rejection passed. Phase 5 implements Matrix backup and recovery. [ADR 0007](0007-extended-messaging.md)
+
+Context: Persistent E2EE and desktop credentials require local protection; Electron `safeStorage` can have insecure Linux fallback. Decision: require usable OS-backed credential storage; explicitly reject `basic_text` and any unsupported/unprotected fallback. Protect token and crypto store wrapping key; use SDK-supported encrypted IndexedDB storage, not a bespoke crypto DB. Reject sending or enabling encrypted chat if crypto init/store is broken. Recovery uses Matrix verification, cross-signing and encrypted key backup with user-held recovery material; password reset does not restore keys. Alternatives: plain file, in-memory-only crypto and silent fallback, rejected. Trade-off: unsupported/headless Linux configurations must surface an error, not misleading success. Test restart, OS keychain absence, lost recovery key, cross-device restore and identity reset on each target OS.

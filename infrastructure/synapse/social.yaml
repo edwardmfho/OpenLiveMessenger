@@ -1,0 +1,11 @@
+presence:
+  enabled: false
+user_directory:
+  enabled: false
+require_auth_for_profile_requests: true
+limit_profile_requests_to_users_who_share_rooms: true
+include_profile_data_on_invite: false
+modules:
+  - module: openlivemessenger_social.SocialModule
+    config:
+      directory: /data/openlivemessenger-social

@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+infrastructure/synapse/data/
+.pydantic-ai-harness/
+*.log
+.DS_Store

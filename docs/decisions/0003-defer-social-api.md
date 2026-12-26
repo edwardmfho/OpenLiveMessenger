@@ -1,0 +1,5 @@
+# ADR 0003: Defer FastAPI/social database until an observed gap
+
+Status: **deferral approved for Phase 1** (2026-12-26). [ADR 0005](0005-contacts-and-presence.md) records the Phase 3 decision to use a Synapse module.
+
+Context: Matrix already supports rooms/invites, profile/presence and account data, but not necessarily the desired private mutual friend graph, directory, groups and invisible privacy. Decision: no custom API or application-owned PostgreSQL in Phases 1–2. Prototype Matrix-native options and test privacy with real Synapse in Phase 3. If insufficient, add smallest authenticated FastAPI service with separate least-privilege schema for consented requests/discovery/preferences; never store message plaintext or private keys. Alternative: build service now, rejected as premature complexity and privacy exposure. Trade-off: Phase 3 may require schema/service migration. Before any API, record request state transitions, access control, anti-enumeration, token validation, retention and abuse controls in a new ADR.
