@@ -22,6 +22,6 @@ The desktop uses Matrix Rust crypto and requires OS-backed credential storage. S
 
 - [PRD](docs/product/PRD.md) · [System design](docs/architecture/SYSTEM_DESIGN.md) · [Data model](docs/architecture/DATA_MODEL.md)
 - [Threat model](docs/security/THREAT_MODEL.md) · [Encryption](docs/security/ENCRYPTION.md) · [Dependency assessment](docs/architecture/DEPENDENCIES.md)
-- [Roadmap/backlog](docs/ROADMAP.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
+- [Roadmap/backlog](docs/ROADMAP.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Operations](docs/OPERATIONS.md) · [Releases](docs/RELEASE.md)
 
 Documentation and decisions must be updated when implementation findings change the plan.

@@ -26,8 +26,41 @@ For Phase 5, the desktop uses the same homeserver origin for authenticated media
 
 `RESET_LOCAL_DEV_DATA=YES pnpm dev:reset` deletes the local Compose database volume, Synapse data, and generated credentials. Run it only when you intend to recreate the local homeserver and its accounts.
 
-## Production (Phase 6 target)
+## Production deployment
 
-Portable deployment first (Compose or equivalent with pinned images and migrations). The GCP option includes private PostgreSQL, protected persistent storage, TLS/load balancer/proxy, IAM least privilege, backup/restore and metrics. Keep the social module on the same client origin under `/_synapse/client/openlivemessenger/v1/social`, protect its persistent database and backups, and review scaling before any worker deployment. Separate external-facing API from administrative endpoints and disable federation by default. Centralized logs redact Matrix tokens, private message content, crypto errors containing secrets and contact details. Define retention, encrypted backups, admin access, DoS protection and disaster-recovery objectives before launch. Test restore as well as backup.
+The [production Compose project](../infrastructure/production/compose.yaml) runs one Synapse process and one PostgreSQL instance on a private Docker network. Caddy handles public HTTPS and permits Matrix client traffic, authenticated uploads, and the same-origin social endpoint. There is no public Synapse, federation, administrative, metrics, or legacy media download listener. Synapse disables federation and URL previews, and the private container network has no external route. [Synapse configuration](https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html#federation_domain_whitelist)
 
-Desktop releases require Apple/Windows signing where applicable, artifact integrity and update signature verification, trusted HTTPS update origin and rollback strategy, cross-OS package testing and published privacy terms. Builds and infra must be security-reviewed; AGPL/commercial Synapse licensing must be settled by owner/legal counsel. No production credentials in CI, use short-lived scoped deployment identity and protected environments.
+Use a dedicated Linux host with Docker Compose v2, persistent encrypted storage, a permanent lowercase DNS name pointing to the host, and TCP ports 80 and 443 available for Caddy. Keep the host administration interface private. The homeserver DNS name becomes part of every user and room ID. Review the Synapse licensing terms and operating policies before hosting. [Synapse licensing](https://github.com/element-hq/synapse/blob/develop/LICENSE)
+
+Create a protected directory outside the checkout, accessible to the operator. Generate the PostgreSQL password with `umask 077; openssl rand -hex 32 > /path/to/production/postgres-password`. Put these values in its Compose environment file and retain the password securely with the backup and recovery instructions.
+
+```dotenv
+MATRIX_HOST=matrix.example.org
+POSTGRES_PASSWORD_FILE=/path/to/production/postgres-password
+```
+
+```bash
+export OLM_PRODUCTION_ENV=/path/to/production/compose.env
+export OLM_PRODUCTION_PROJECT=openlivemessenger-production
+bash infrastructure/production/compose.sh up -d --wait
+python3 infrastructure/production/probe.py https://matrix.example.org
+```
+
+Use the probe from a separate network. Confirm that only ports 80 and 443 are reachable, HTTP redirects, renewal works with the production CA, and signed-in clients can exchange encrypted messages and media. Caddy persists ACME state in its own volume. Keep its data directory protected. Deploy an external uptime probe before opening registration by invitation through the operator. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+
+Provision the first dedicated administrator and invite each approved user individually using the private console. The command prompts for the username, password and administrator flag. Enroll the approved recovery channel during provisioning and keep that record in a restricted support system.
+
+```bash
+bash infrastructure/production/compose.sh exec synapse register_new_matrix_user \
+  -c /data/homeserver.yaml http://127.0.0.1:8008
+```
+
+For operational alerts, collect coarse latency, status, capacity, TLS expiry, and backup age. Synapse metrics are available inside its container on port 9000. Collect only approved aggregates through the private operator path. Production discards proxy, Synapse and database runtime logs to avoid retaining request data and SQL parameters. During incidents prefer isolated reproduction and metrics over enabling verbose logs on live traffic. [Production operations](OPERATIONS.md)
+
+## Google Cloud deployment option
+
+The [Terraform configuration](../infrastructure/production/gcp/main.tf) provisions a Shielded Compute Engine VM, attached data disk, reserved address, dedicated VPC, web ingress, IAP-only SSH, and a private backup bucket with a 30-day object lifecycle. PostgreSQL remains on the VM’s private Compose network. The VM’s service account can create backup objects. Grant backup read access separately to recovery operators only. [Compute Engine persistent disks](https://cloud.google.com/compute/docs/disks/add-persistent-disk) · [IAP TCP forwarding](https://cloud.google.com/iap/docs/using-tcp-forwarding) · [Cloud Storage lifecycle](https://cloud.google.com/storage/docs/lifecycle)
+
+Use an approved project with billing, IAM, Compute Engine, IAP, OS Login and Cloud Storage enabled. Set `project_id`, `region`, `zone` and a globally unique `backup_bucket` through an external variables file. Configure a restricted Terraform state backend and review the plan before applying it with a scoped provisioning identity. Grant `roles/iap.tunnelResourceAccessor` and the appropriate OS Login role to named operators. Connect with `gcloud compute ssh openlivemessenger --zone ZONE --tunnel-through-iap`.
+
+Format a new empty disk only after verifying its identity and mount it persistently using its filesystem UUID. Set Docker’s data directory on that disk and make Docker’s systemd unit require the mount before starting. Follow the Compose steps once Docker, DNS and host updates are ready. Upload each complete encrypted backup under a unique object prefix. Use the VM’s attached identity and keep the decryption key off the host. Verify uploads from a recovery account with read access. Practice restoration to a fresh private project before directing live traffic to it.

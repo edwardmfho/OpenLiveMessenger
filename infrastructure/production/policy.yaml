@@ -1,0 +1,49 @@
+report_stats: false
+enable_registration: false
+allow_guest_access: false
+enable_3pid_lookup: false
+enable_set_displayname: false
+enable_set_avatar_url: false
+allow_per_room_profiles: false
+allow_public_rooms_without_auth: false
+allow_public_rooms_over_federation: false
+federation_domain_whitelist: []
+trusted_key_servers: []
+suppress_key_server_warning: true
+url_preview_enabled: false
+allow_profile_lookup_over_federation: false
+dynamic_thumbnails: false
+max_upload_size: 5M
+max_image_pixels: 16M
+media_store_path: /data/media
+media_retention:
+  local_media_lifetime: 90d
+  remote_media_lifetime: 7d
+redaction_retention_period: 7d
+forget_rooms_on_leave: true
+user_ips_max_age: 7d
+enable_metrics: true
+log_config: /opt/production/logging.yaml
+rc_login:
+  address: {per_second: 0.5, burst_count: 10}
+  account: {per_second: 0.15, burst_count: 5}
+  failed_attempts: {per_second: 0.1, burst_count: 5}
+rc_message: {per_second: 0.5, burst_count: 15}
+rc_joins:
+  local: {per_second: 0.1, burst_count: 8}
+  remote: {per_second: 0, burst_count: 0}
+rc_invites:
+  per_room: {per_second: 0.2, burst_count: 10}
+  per_user: {per_second: 0.1, burst_count: 5}
+  per_issuer: {per_second: 0.2, burst_count: 10}
+listeners:
+  - port: 8008
+    type: http
+    tls: false
+    x_forwarded: true
+    resources:
+      - names: [client]
+        compress: false
+  - port: 9000
+    type: metrics
+    bind_addresses: ['127.0.0.1']

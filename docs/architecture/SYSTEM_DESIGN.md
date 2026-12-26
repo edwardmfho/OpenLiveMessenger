@@ -53,7 +53,7 @@ sequenceDiagram
 | `packages/messaging` (when reused) | Matrix domain adapter, sync and dedup policy, E2EE-only room operations | No custom cryptography; never silently downgrade |
 | `packages/ui`, `shared-types`, `config` | Add only for genuine cross-app reuse; may defer until needed | Avoid unused packages |
 | `infrastructure/synapse/social` | Consent-based discovery, mutual requests, profiles, and presence | Uses existing device-token authentication. Manages social metadata in a separate database |
-| `infrastructure` | Compose and future portable deployment | No public federation by default; dev vs prod configs separated |
+| `infrastructure` | Local Compose, production Compose and GCP Terraform | No public federation by default; dev vs prod configs separated |
 
 The session owner calls the authenticated social endpoint on the selected homeserver and validates its responses before the UI receives them. Electron’s network filter restricts requests to the approved Matrix client, authenticated media, ciphertext upload and social endpoints on that origin. Synapse identifies the account and device from the access token. The visible UI cannot send network requests or obtain the token. [ADR 0005](../decisions/0005-contacts-and-presence.md) · [ADR 0007](../decisions/0007-extended-messaging.md)
 

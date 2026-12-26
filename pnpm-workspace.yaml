@@ -2,3 +2,12 @@ packages:
   - apps/*
   - packages/*
   - services/*
+
+allowBuilds:
+  electron-winstaller: false
+
+overrides:
+  # Electron Builder and node-gyp use tar's supported extract/create interfaces.
+  tar@<8.0.2: 8.2.1
+  'minimatch@>=9.0.0 <11.0.10': 11.0.10
+  'semver@>=7.0.0 <7.8.6': 7.8.6

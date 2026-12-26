@@ -1,0 +1,47 @@
+{
+	admin off
+	log {
+		output discard
+	}
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 90s
+		}
+	}
+}
+
+{$MATRIX_HOST} {
+	{$CADDY_TLS_DIRECTIVE}
+	header Strict-Transport-Security "max-age=31536000"
+
+	@upload path /_matrix/media/v3/upload
+	@social path /_synapse/client/openlivemessenger/v1/social
+	@private path /_matrix/client/*/register /_matrix/client/*/register/* /_matrix/client/*/account/deactivate /_matrix/client/*/account/3pid /_matrix/client/*/account/3pid/* /_matrix/client/*/account/password/email/requestToken /_matrix/client/*/account/password/msisdn/requestToken
+	@client path /_matrix/client/*
+
+	route {
+		respond @private 404
+		handle @upload {
+			request_body {
+				max_size 5242880
+			}
+			reverse_proxy synapse:8008
+		}
+		handle @social {
+			request_body {
+				max_size 2048
+			}
+			reverse_proxy synapse:8008
+		}
+		handle @client {
+			request_body {
+				max_size 1048576
+			}
+			reverse_proxy synapse:8008
+		}
+		respond 404
+	}
+}

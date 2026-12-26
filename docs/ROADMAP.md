@@ -2,9 +2,9 @@
 
 **Gate:** Phase 0 documents must be reviewed and explicitly approved by the owner before Phase 1. Each later phase requires working software, passing relevant automated tests, updated docs, known limitations reported, and owner review before next phase. Estimates are *rough engineering effort for one experienced engineer, excluding security/legal reviews, UX research and hosting*, not commitments: S = days, M = weeks, L = months. No phase is production-secure by default.
 
-**Worktree status:** The owner requested Phase 5 implementation. Encrypted groups and attachments, backup and recovery, signed-in device controls, local search, chat blocking, reporting and message redaction are implemented for review. Password reset, server account erasure, production retention and cross-platform release checks are open. Phase 6 requires owner review of Phase 5. [Phase 5 testing](TESTING.md#phase-5-checks) · [ADR 0007](decisions/0007-extended-messaging.md)
+**Worktree status:** Phase 6 implementation adds the production Compose stack, a GCP Terraform option, private account operations, an encrypted restore drill, desktop packaging and signed update metadata, and dependency inventory checks. Production release remains gated on signed update and keychain checks on the supported operating systems, a live deployment and restore exercise, realistic load and accessibility acceptance, and independent security, privacy and licensing review. [Phase 6 testing](TESTING.md#phase-6-checks) · [Deployment](DEPLOYMENT.md#production-deployment) · [Release](RELEASE.md)
 
-The desktop refresh is implemented for owner review before Phase 6. The [desktop design review](decisions/0006-classic-desktop.md#desktop-design-review-before-phase-6) records the historical reference, the interface changes and the bundled artwork.
+The [desktop design review](decisions/0006-classic-desktop.md#desktop-design-review-before-phase-6) records the historical reference, the interface changes and the bundled artwork.
 
 | Phase | Prioritised deliverables | Complexity / risks | Measurable acceptance and tests |
 | --- | --- | --- | --- |

@@ -72,6 +72,9 @@ CREATE TABLE IF NOT EXISTS request_budget (
     minute INTEGER NOT NULL,
     attempts INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS deactivated_accounts (
+    user_id TEXT PRIMARY KEY
+);
 """
 
 
@@ -133,8 +136,23 @@ class SocialStore:
         with closing(sqlite3.connect(self.path, timeout=2)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("PRAGMA secure_delete = ON")
             db.execute("BEGIN IMMEDIATE")
             yield db
+
+    def set_deactivated(self, user, deactivated):
+        with self.transaction() as db:
+            if not deactivated:
+                db.execute("DELETE FROM deactivated_accounts WHERE user_id = ?", (user,))
+                return
+            db.execute("INSERT OR IGNORE INTO deactivated_accounts VALUES (?)", (user,))
+            db.execute("DELETE FROM relationships WHERE first_user = ? OR second_user = ?", (user, user))
+            db.execute("DELETE FROM preferences WHERE owner = ?", (user,))
+            db.execute("DELETE FROM blocks WHERE owner = ? OR target = ?", (user, user))
+            db.execute("DELETE FROM request_budget WHERE user_id = ?", (user,))
+            db.execute("DELETE FROM codes WHERE user_id = ?", (user,))
+            db.execute("DELETE FROM leases WHERE user_id = ?", (user,))
+            db.execute("DELETE FROM profiles WHERE user_id = ?", (user,))
 
     @staticmethod
     def is_blocked(db, first, second):
@@ -188,7 +206,7 @@ class SocialStore:
 
     @staticmethod
     def block(db, user, target):
-        if user == target:
+        if user == target or db.execute("SELECT 1 FROM deactivated_accounts WHERE user_id = ?", (target,)).fetchone():
             return None
         if not db.execute("SELECT 1 FROM blocks WHERE owner = ? AND target = ?", (user, target)).fetchone():
             count = db.execute("SELECT count(*) FROM blocks WHERE owner = ?", (user,)).fetchone()[0]
@@ -299,6 +317,8 @@ class SocialStore:
         lease_time = time.monotonic()
         reason = None
         with self.transaction() as db:
+            if db.execute("SELECT 1 FROM deactivated_accounts WHERE user_id = ?", (user,)).fetchone():
+                raise errors.SynapseError(403, "Local account deactivated", errors.Codes.FORBIDDEN)
             db.execute("INSERT OR IGNORE INTO profiles (user_id) VALUES (?)", (user,))
             db.execute("DELETE FROM codes WHERE expires <= ?", (now,))
             db.execute("DELETE FROM relationships WHERE accepted = 0 AND created <= ?", (now - 7 * 86400,))
@@ -387,6 +407,12 @@ class SocialModule:
         self.store = SocialStore(Path(config["directory"]))
         api.register_web_resource(ENDPOINT.decode(), SocialResource(api, self.store))
         api.register_spam_checker_callbacks(user_may_invite=self.user_may_invite)
+        api.register_third_party_rules_callbacks(
+            on_user_deactivation_status_changed=self.on_user_deactivation_status_changed,
+        )
+
+    async def on_user_deactivation_status_changed(self, user_id, deactivated, by_admin):
+        await deferToThread(self.store.set_deactivated, user_id, deactivated)
 
     async def user_may_invite(self, inviter, invitee, room_id):
         try:

@@ -54,6 +54,19 @@ On 2026-12-27, TypeScript checking, the desktop build, 15 Vitest boundary and at
 
 After consolidating the app to one light design, the TypeScript check, desktop build and 15 Vitest tests passed again. The sign-in, Contacts and chat render checks confirmed all five palette colours with Chromium emulating a dark system preference. A sandboxed Electron smoke test opened a scratch profile saved with the former dark theme, verified its background, font and alert preferences, and confirmed the next preference save omitted the obsolete theme field.
 
+## Phase 6 checks
+
+- Run `bash infrastructure/production/test.sh` on a disposable Docker host. It uses an independent Compose project and temporary CA and verifies TLS, closed registration, public admin and federation exclusions, password reset and token revocation, social and media erasure, moderation reports, and restoration of the signing key, database, media and social state.
+- Run `python3 infrastructure/production/probe.py https://matrix.example.org` from a separate network after deployment. Check firewall policy, ACME renewal, permitted encrypted client operations, and a fresh-host restore before inviting users. Exercise authenticated sync and media under representative load. The probe’s optional workload measures the client versions endpoint only.
+- Run the [desktop release checks](RELEASE.md#acceptance-before-distribution) using two successive platform-signed packages. Unit tests cover signed update metadata acceptance and rejection of a tampered envelope, wrong signer, wrong target and expired metadata. The keyboard test checks sign-in focus order and the accessible error role.
+- Run the [dependency and artifact inventory checks](RELEASE.md#desktop-releases). Save the results and consult the [operations runbook](OPERATIONS.md) for monitoring, data retention, recovery and incident rehearsals.
+
+The local Phase 6 drill used PostgreSQL 17.12, Synapse 1.167.1 and Caddy 2.11.9 with a private staging CA. The final 100-request run with 10 workers measured 81.0 ms p95 for TLS and the client versions endpoint. A 50-pair authenticated sync and social read run with five workers measured 89.8 ms p95 per pair. The encrypted restore recovered a Matrix user, an encrypted timeline event, uploaded media bytes, a social profile and the original homeserver signing key. Terraform formatting and validation passed.
+
+The desktop TypeScript check, 17 unit tests, two real Synapse integration tests and all nine sandboxed Linux Electron tests passed. The packaged Debian build launched with its sandbox enabled and hid the development account creation control. A disposable signing key verified the APT repository metadata. The final JavaScript dependency audit reported no known advisories, and CycloneDX inventories were generated for the runtime and workspace.
+
+Operator-assisted recovery requires a pre-enrolled identity-verification channel. Production ACME, GCP provisioning and recovery, Windows and macOS signing and updates, full keyboard and screen-reader review, independently reviewed security and legal acceptance, and sustained load remain release gates.
+
 ## Pyramid and environment
 
 Vitest covers TypeScript validation and real Synapse HTTP API checks. Playwright covers Electron windows and IPC. Docker Compose supplies Synapse and PostgreSQL. The privacy tests use isolated accounts, with extra devices to exercise account-wide choices. Reset each test namespace or use dedicated dev volumes. CI waits for health checks. Encryption claims require real Matrix networking. Cross-OS packaged-app smoke tests and manual accessibility review are planned. Record SDK, server and build versions and redact tokens and contents from logs.

@@ -7,6 +7,30 @@ import { launch, credentialsPath } from './fixtures'
 
 test.skip(process.env.RUN_SYNAPSE_E2E !== '1', 'Requires local Synapse and OS-backed secret storage')
 
+test('sign-in fields are reachable by keyboard and failure is exposed as an alert', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'messenger-keyboard-'))
+  let app: ElectronApplication | undefined
+  try {
+    app = await launch(profile, process.platform === 'linux')
+    const page = await app.firstWindow()
+    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+    await page.getByLabel('Homeserver').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Username')).toBeFocused()
+    await page.keyboard.type(`keyboard-${randomBytes(8).toString('hex')}`)
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Password')).toBeFocused()
+    await page.keyboard.type(randomBytes(24).toString('base64url'))
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toBeVisible()
+  } finally {
+    await app?.close()
+    await rm(profile, { recursive: true, force: true })
+  }
+})
+
 test('two independent accounts sign in and restore their saved devices on restart', async () => {
   const credentials = new Map((await readFile(credentialsPath, 'utf8')).trim().split('\n').map(line => {
     const [name, password] = line.split('=', 2)

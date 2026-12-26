@@ -1,0 +1,8 @@
+version: 1
+disable_existing_loggers: false
+handlers:
+  drop:
+    class: logging.NullHandler
+root:
+  level: CRITICAL
+  handlers: [drop]

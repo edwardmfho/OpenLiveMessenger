@@ -12,3 +12,9 @@ infrastructure/synapse/data/
 .pydantic-ai-harness/
 *.log
 .DS_Store
+__pycache__/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

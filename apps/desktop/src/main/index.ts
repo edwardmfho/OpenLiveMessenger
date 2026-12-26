@@ -14,6 +14,7 @@ import { defaultPreferences, desktopCommandSchema, isFreshAttention, preferences
 import { loadPreferences, savePreferences, setStartup, startupStatus } from './preferences'
 import { messengerIcon } from './tray-icon'
 import { isSessionRequest, isTrustedSender, rendererAssetPath } from './security'
+import { startUpdates } from './updates'
 import { clearSession, createStorageKey, loadSession, requireProtectedStorage, saveSession } from './storage'
 
 const rendererDirectory = join(__dirname, '../renderer')
@@ -594,6 +595,7 @@ function registerIpc(): void {
 }
 
 async function start(): Promise<void> {
+  if (process.platform === 'win32') app.setAppUserModelId('org.openlivemessenger.desktop')
   registerIpc()
   registerPage(session.defaultSession, 'index')
   const partition = sessionPartition()
@@ -618,6 +620,7 @@ async function start(): Promise<void> {
     tray = undefined
   }
   showContacts()
+  void startUpdates().catch(() => undefined)
   await restore()
 }
 
